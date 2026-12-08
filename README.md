@@ -195,15 +195,17 @@ Open up [http://localhost:5173/](http://localhost:5173/), create an admin user a
 
 ## Lịch sử thay đổi
 
+### v5.7.4 — 2026-12-09
+- Ép mặc định ngôn ngữ giao diện sang Tiếng Việt (`vi-VN`) ngay từ lần truy cập đầu tiên (bỏ nhận diện tự động theo ngôn ngữ trình duyệt `preferredLanguage`, giữ tùy chọn đổi ngôn ngữ trong trang Tài khoản) và bổ sung đầy đủ bản dịch Tiếng Việt cho tính năng theo dõi địa chỉ IP
+- Chuyển toàn bộ liên kết GitHub và tự cập nhật (`ghupdate`) về repository `Hong98/upsnap`
+- Vá và tăng cường bảo mật: khóa tự đăng ký user ẩn danh (`users` `createRule`), chặn user thường chèn lệnh shell (`ping_cmd`, `wake_cmd`, `shutdown_cmd`) trên `devices`, bảo vệ thông tin đăng nhập Basic Auth trong `SleepDevice` và thêm HTTP timeout, đồng bộ hóa quyền `CAP_NET_RAW` bằng mutex, giới hạn dải quét CIDR (`/16`–`/31`) và timeout `nmap`, khắc phục Host header injection ở `manifest.webmanifest`, sửa `dataDir` fallback khi không mount `/app/pb_data`, bổ sung HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`)
+- Tối ưu kết nối thời gian thực (SSE) qua Cloudflare Tunnel / Cloudflare Access: gửi gói keepalive `PB_KEEPALIVE` mỗi `45` giây để tránh bị Cloudflare ngắt kết nối nhàn rỗi (`100s`), tự đồng bộ lại danh sách thiết bị khi SSE kết nối lại / quay lại tab / có mạng trở lại, và tự động tải lại trang để xác thực lại khi phiên Cloudflare Access hết hạn
+
 ### v5.7.3 — 2026-12-09
 - Khởi tạo bản tùy biến cá nhân từ mã nguồn UpSnap gốc (`seriousm4x/UpSnap`)
 - Cấu hình lại `Dockerfile` build trực tiếp từ mã nguồn `frontend` và `backend`
 - Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) song song lên Docker Hub (`hong9x/upsnap`) và GHCR (`ghcr.io/hong98/upsnap`)
 - Cập nhật `docker-compose.yml` sử dụng image `hong9x/upsnap:latest` (dự phòng `ghcr.io/hong98/upsnap:latest`) và múi giờ `Asia/Ho_Chi_Minh`
-- Ép mặc định ngôn ngữ giao diện sang Tiếng Việt (`vi-VN`) ngay từ lần truy cập đầu tiên (bỏ nhận diện tự động theo ngôn ngữ trình duyệt `preferredLanguage`, giữ tùy chọn đổi ngôn ngữ trong trang Tài khoản) và bổ sung đầy đủ bản dịch Tiếng Việt cho tính năng theo dõi địa chỉ IP
-- Chuyển toàn bộ liên kết GitHub và tự cập nhật (`ghupdate`) về repository `Hong98/upsnap`
-- Vá và tăng cường bảo mật: khóa tự đăng ký user ẩn danh (`users` `createRule`), chặn user thường chèn lệnh shell (`ping_cmd`, `wake_cmd`, `shutdown_cmd`) trên `devices`, bảo vệ thông tin đăng nhập Basic Auth trong `SleepDevice` và thêm HTTP timeout, đồng bộ hóa quyền `CAP_NET_RAW` bằng mutex, giới hạn dải quét CIDR (`/16`–`/31`) và timeout `nmap`, khắc phục Host header injection ở `manifest.webmanifest`, sửa `dataDir` fallback khi không mount `/app/pb_data`, bổ sung HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`)
-- Tối ưu kết nối thời gian thực (SSE) qua Cloudflare Tunnel / Cloudflare Access: gửi gói keepalive `PB_KEEPALIVE` mỗi `45` giây để tránh bị Cloudflare ngắt kết nối nhàn rỗi (`100s`), tự đồng bộ lại danh sách thiết bị khi SSE kết nối lại / quay lại tab / có mạng trở lại, và tự động tải lại trang để xác thực lại khi phiên Cloudflare Access hết hạn
 
 ## Triển khai trên AcePanel
 
