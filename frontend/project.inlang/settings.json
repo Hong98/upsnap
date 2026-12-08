@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/project-settings",
-	"baseLocale": "en-US",
+	"baseLocale": "vi-VN",
 	"locales": [
 		"ar-SA",
 		"bg-BG",

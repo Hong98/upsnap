@@ -200,6 +200,7 @@ Open up [http://localhost:5173/](http://localhost:5173/), create an admin user a
 - Cấu hình lại `Dockerfile` build trực tiếp từ mã nguồn `frontend` và `backend`
 - Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) song song lên Docker Hub (`hong9x/upsnap`) và GHCR (`ghcr.io/hong98/upsnap`)
 - Cập nhật `docker-compose.yml` sử dụng image `hong9x/upsnap:latest` (dự phòng `ghcr.io/hong98/upsnap:latest`) và múi giờ `Asia/Ho_Chi_Minh`
+- Ép mặc định ngôn ngữ giao diện sang Tiếng Việt (`vi-VN`) ngay từ lần truy cập đầu tiên (bỏ nhận diện tự động theo ngôn ngữ trình duyệt `preferredLanguage`, giữ tùy chọn đổi ngôn ngữ trong trang Tài khoản) và bổ sung đầy đủ bản dịch Tiếng Việt cho tính năng theo dõi địa chỉ IP
 
 ## Triển khai trên AcePanel
 

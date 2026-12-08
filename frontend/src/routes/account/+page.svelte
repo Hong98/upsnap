@@ -12,7 +12,7 @@
 	import toast from 'svelte-french-toast';
 
 	let newAvatar: number | undefined = $state();
-	let selectedLang: Locale = $state('en-US' as Locale);
+	let selectedLang: Locale = $state('vi-VN' as Locale);
 
 	// locales
 	const languageEmojis = {

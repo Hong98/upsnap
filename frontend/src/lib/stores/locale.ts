@@ -26,7 +26,7 @@ import { zhTW } from 'date-fns/locale/zh-TW';
 import { writable, type Writable } from 'svelte/store';
 
 export const localeStore = writable(getLocale());
-export const dateFnsLocale: Writable<Locale> = writable(enUS);
+export const dateFnsLocale: Writable<Locale> = writable(vi);
 
 localeStore.subscribe((l: string) => {
 	switch (l) {
@@ -100,7 +100,7 @@ localeStore.subscribe((l: string) => {
 			dateFnsLocale.set(zhTW);
 			break;
 		default:
-			dateFnsLocale.set(enUS);
+			dateFnsLocale.set(vi);
 			break;
 	}
 });
