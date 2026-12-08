@@ -59,7 +59,7 @@ For more options check `./upsnap --help` or visit [PocketBase documentation](htt
 
 ## 🐳 Run in Docker
 
-Just pull and run the image: `docker run --network=host ghcr.io/hong98/upsnap:latest` or you can use the [docker-compose](docker-compose.yml) example. See the comments in the file for customization.
+Just pull and run the image: `docker run --network=host hong9x/upsnap:latest` or you can use the [docker-compose](docker-compose.yml) example. See the comments in the file for customization.
 
 To run as non-root, refer to the Wiki: [Use non-root user](https://github.com/seriousm4x/UpSnap/wiki/Use-non%E2%80%90root-user)
 
@@ -198,10 +198,10 @@ Open up [http://localhost:5173/](http://localhost:5173/), create an admin user a
 ### v5.7.3 — 2026-12-09
 - Khởi tạo bản tùy biến cá nhân từ mã nguồn UpSnap gốc (`seriousm4x/UpSnap`)
 - Cấu hình lại `Dockerfile` build trực tiếp từ mã nguồn `frontend` và `backend`
-- Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên `ghcr.io/hong98/upsnap`
-- Cập nhật `docker-compose.yml` sử dụng image `ghcr.io/hong98/upsnap:latest` và múi giờ `Asia/Ho_Chi_Minh`
+- Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên Docker Hub (`hong9x/upsnap`) và `ghcr.io/hong98/upsnap`
+- Cập nhật `docker-compose.yml` sử dụng image `hong9x/upsnap:latest` và múi giờ `Asia/Ho_Chi_Minh`
 
 ## Triển khai trên AcePanel
 
-Trong mục **Docker -> Compose** của AcePanel, sử dụng cấu hình trong `docker-compose.yml` với image `ghcr.io/hong98/upsnap:latest` và chế độ mạng `network_mode: host` để gửi gói Wake-on-LAN ra mạng LAN.
+Trong mục **Docker -> Compose** của AcePanel, sử dụng cấu hình trong `docker-compose.yml` với image `hong9x/upsnap:latest` và chế độ mạng `network_mode: host` để gửi gói Wake-on-LAN ra mạng LAN.
 

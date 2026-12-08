@@ -33,8 +33,8 @@ jobs:
       - name: Prepare image metadata
         id: meta
         env:
-          HAS_DOCKERHUB: ${{ secrets.DOCKER_PASSWORD != '' }}
-          RAW_DOCKER_USER: ${{ secrets.DOCKER_USERNAME }}
+          DOCKERHUB_PASS: ${{ secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN || secrets.DOCKER_TOKEN }}
+          RAW_DOCKER_USER: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME }}
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             APP_VERSION="${GITHUB_REF_NAME}"
@@ -46,14 +46,14 @@ jobs:
           REPO_LOWER=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
           TAGS="ghcr.io/${REPO_LOWER}:latest,ghcr.io/${REPO_LOWER}:${APP_VERSION}"
 
-          if [ "${HAS_DOCKERHUB}" = "true" ]; then
+          if [ -n "${DOCKERHUB_PASS}" ]; then
             DOCKER_USER=$(echo "${RAW_DOCKER_USER:-hong9x}" | tr '[:upper:]' '[:lower:]')
             TAGS="${TAGS},${DOCKER_USER}/upsnap:latest,${DOCKER_USER}/upsnap:${APP_VERSION}"
             echo "dockerhub_enabled=true" >> "$GITHUB_OUTPUT"
             echo "docker_user=${DOCKER_USER}" >> "$GITHUB_OUTPUT"
           else
             echo "dockerhub_enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::DOCKER_PASSWORD secret chưa được cấu hình — chỉ đẩy image lên ghcr.io/${REPO_LOWER}."
+            echo "::warning::Chưa cấu hình secret DOCKER_PASSWORD trong GitHub Repo Settings -> Secrets and variables -> Actions — tạm thời chỉ đẩy image lên ghcr.io/${REPO_LOWER}."
           fi
 
           echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
@@ -71,7 +71,7 @@ jobs:
         uses: docker/login-action@v4
         with:
           username: ${{ steps.meta.outputs.docker_user }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          password: ${{ secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN || secrets.DOCKER_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@v7

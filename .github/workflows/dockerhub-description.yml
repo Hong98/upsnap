@@ -1,0 +1,38 @@
+name: Update Docker Hub Description
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - README.md
+      - .github/workflows/dockerhub-description.yml
+
+jobs:
+  dockerHubDescription:
+    runs-on: ubuntu-latest
+    if: github.repository == 'Hong98/upsnap'
+    steps:
+      - name: Check Docker Hub secret
+        id: check
+        env:
+          DOCKERHUB_PASS: ${{ secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN || secrets.DOCKER_TOKEN }}
+        run: |
+          if [ -n "${DOCKERHUB_PASS}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v6
+
+      - name: Docker Hub Description
+        if: steps.check.outputs.enabled == 'true'
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME || 'hong9x' }}
+          password: ${{ secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN || secrets.DOCKER_TOKEN }}
+          repository: hong9x/upsnap
+          short-description: ${{ github.event.repository.description }}
