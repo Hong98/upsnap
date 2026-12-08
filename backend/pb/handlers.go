@@ -2,7 +2,9 @@ package pb
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -272,7 +274,7 @@ func HandlerInitSuperuser(e *core.RequestEvent) error {
 	}
 
 	if data.Password != data.PasswordConfirm {
-		return e.BadRequestError("Password don't match", err)
+		return e.BadRequestError("Password don't match", nil)
 	}
 
 	record := core.NewRecord(superusersCollection)
@@ -324,12 +326,6 @@ func asyncCall(e *core.RequestEvent, fn func() *router.ApiError) *router.ApiErro
 }
 
 func HandlerWebsiteManifest(e *core.RequestEvent) error {
-	scheme := "http"
-	if e.Request.TLS != nil || e.Request.Header.Get("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	baseUrl := fmt.Sprintf("%s://%s", scheme, e.Request.Host)
-
 	manifest := map[string]any{
 		"name":             "UpSnap",
 		"short_name":       "UpSnap",
@@ -337,8 +333,8 @@ func HandlerWebsiteManifest(e *core.RequestEvent) error {
 		"theme_color":      "#55BCD9",
 		"background_color": "#55BCD9",
 		"display":          "standalone",
-		"scope":            baseUrl,
-		"start_url":        baseUrl,
+		"scope":            "/",
+		"start_url":        "/",
 		"icons": []map[string]string{
 			{
 				"src":     "/icon_192.png",
@@ -385,10 +381,9 @@ func HandlerWebsiteManifest(e *core.RequestEvent) error {
 
 	// override icons if set
 	if favicon := publicSettings.GetString("favicon"); favicon != "" {
-
 		manifest["icons"] = []map[string]string{
 			{
-				"src":     fmt.Sprintf("%s/api/files/settings_public/%s/%s", baseUrl, publicSettings.Id, favicon),
+				"src":     fmt.Sprintf("/api/files/settings_public/%s/%s", publicSettings.Id, favicon),
 				"sizes":   "any",
 				"purpose": "any",
 			},
@@ -396,6 +391,91 @@ func HandlerWebsiteManifest(e *core.RequestEvent) error {
 	}
 
 	return writeManifest(e, manifest)
+}
+
+func prepareScanRange(e *core.RequestEvent) (string, *net.IPNet, error) {
+	allPrivateSettings, err := e.App.FindAllRecords("settings_private")
+	if err != nil {
+		return "", nil, err
+	}
+	if len(allPrivateSettings) == 0 {
+		return "", nil, apis.NewBadRequestError("Private settings are not initialized.", nil)
+	}
+
+	scanRange := allPrivateSettings[0].GetString("scan_range")
+	ip, ipNet, err := net.ParseCIDR(scanRange)
+	if err != nil {
+		return "", nil, apis.NewBadRequestError(err.Error(), nil)
+	}
+	if ip.To4() == nil {
+		return "", nil, apis.NewBadRequestError("Only IPv4 CIDR ranges are supported for network scan.", nil)
+	}
+	ones, bits := ipNet.Mask.Size()
+	if ones < 16 || ones >= bits {
+		return "", nil, apis.NewBadRequestError("Scan range must use a prefix between /16 and /31.", nil)
+	}
+
+	return scanRange, ipNet, nil
+}
+
+func buildScanResponse(cmdOutput []byte, ipNet *net.IPNet) (any, error) {
+	nmapOutput := Nmaprun{}
+	if err := xml.Unmarshal(cmdOutput, &nmapOutput); err != nil {
+		return nil, err
+	}
+
+	type Device struct {
+		Name      string `json:"name"`
+		IP        string `json:"ip"`
+		MAC       string `json:"mac"`
+		MACVendor string `json:"mac_vendor"`
+	}
+	type Response struct {
+		Netmask string   `json:"netmask"`
+		Devices []Device `json:"devices"`
+	}
+
+	res := Response{}
+	var nm []string
+	for _, octet := range ipNet.Mask {
+		nm = append(nm, strconv.Itoa(int(octet)))
+	}
+	res.Netmask = strings.Join(nm, ".")
+
+	for _, host := range nmapOutput.Host {
+		dev := Device{}
+		for _, addr := range host.Address {
+			if addr.Addrtype == "ipv4" {
+				dev.IP = addr.Addr
+			} else if addr.Addrtype == "mac" {
+				dev.MAC = addr.Addr
+			}
+			if addr.Vendor != "" {
+				dev.MACVendor = addr.Vendor
+			} else {
+				dev.MACVendor = "Unknown"
+			}
+		}
+
+		if dev.IP == "" || dev.MAC == "" {
+			continue
+		}
+
+		names, err := net.LookupAddr(dev.IP)
+		if err != nil || len(names) == 0 {
+			dev.Name = dev.MACVendor
+		} else {
+			dev.Name = strings.TrimSuffix(names[0], ".")
+		}
+
+		if dev.Name == "" && dev.MACVendor == "" {
+			continue
+		}
+
+		res.Devices = append(res.Devices, dev)
+	}
+
+	return res, nil
 }
 
 func writeManifest(e *core.RequestEvent, manifest map[string]any) error {

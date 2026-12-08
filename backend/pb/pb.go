@@ -1,7 +1,6 @@
 package pb
 
 import (
-	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -51,6 +50,7 @@ func StartPocketBase(distDirFS fs.FS) error {
 			if err := os.MkdirAll(upsnap_data, 0700); err != nil {
 				return err
 			}
+			dataDir = upsnap_data
 		}
 	}
 
@@ -68,13 +68,14 @@ func StartPocketBase(distDirFS fs.FS) error {
 
 	// GitHub selfupdate
 	ghupdate.MustRegister(app, app.RootCmd, ghupdate.Config{
-		Owner:             "seriousm4x",
-		Repo:              "UpSnap",
+		Owner:             "Hong98",
+		Repo:              "upsnap",
 		ArchiveExecutable: "upsnap",
 	})
 
 	// event hooks
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.Router.BindFunc(SecurityHeaders)
 		se.Router.BindFunc(SkipSuccessfulHealthCheckLog)
 		se.Router.GET("/{path...}", apis.Static(distDirFS, true))
 		se.Router.GET("/api/upsnap/wake/{id}", HandlerWake).Bind(RequireUpSnapPermission())
@@ -165,7 +166,7 @@ func StartPocketBase(distDirFS fs.FS) error {
 
 			var permissionRec *core.Record
 			permissionRec, err := app.FindFirstRecordByFilter("permissions",
-				fmt.Sprintf("user.id = '%s'", userId))
+				"user.id = {:userId}", dbx.Params{"userId": userId})
 			if err != nil && err.Error() != "sql: no rows in result set" {
 				logging.Logger(e.App).Error("Failed to load permissions for new device", "error", err)
 				return err
@@ -190,6 +191,8 @@ func StartPocketBase(distDirFS fs.FS) error {
 		}
 		return e.Next()
 	})
+
+	registerDeviceCommandGuards(app)
 
 	app.OnRecordValidate("devices").BindFunc(func(e *core.RecordEvent) error {
 		if !networking.ValidateSubnetMask(e.Record.GetString("netmask")) {
@@ -385,6 +388,31 @@ func resetDeviceStates(app core.App) error {
 		}
 	}
 	return nil
+}
+
+func registerDeviceCommandGuards(app core.App) {
+	app.OnRecordCreateRequest("devices").BindFunc(func(e *core.RecordRequestEvent) error {
+		if !e.HasSuperuserAuth() {
+			if e.Record.GetString("ping_cmd") != "" ||
+				e.Record.GetString("wake_cmd") != "" ||
+				e.Record.GetString("shutdown_cmd") != "" {
+				return apis.NewForbiddenError("Only superusers can configure custom shell commands.", nil)
+			}
+		}
+		return e.Next()
+	})
+
+	app.OnRecordUpdateRequest("devices").BindFunc(func(e *core.RecordRequestEvent) error {
+		if !e.HasSuperuserAuth() {
+			orig := e.Record.Original()
+			if e.Record.GetString("ping_cmd") != orig.GetString("ping_cmd") ||
+				e.Record.GetString("wake_cmd") != orig.GetString("wake_cmd") ||
+				e.Record.GetString("shutdown_cmd") != orig.GetString("shutdown_cmd") {
+				return apis.NewForbiddenError("Only superusers can modify custom shell commands.", nil)
+			}
+		}
+		return e.Next()
+	})
 }
 
 func setSetupCompleted(app core.App) error {

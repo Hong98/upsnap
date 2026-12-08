@@ -6,15 +6,15 @@
     <h2>UpSnap</h2>
     <p>A simple wake on lan web app written with SvelteKit, Go and PocketBase.</p>
     <div>
-        <a target="_blank" href="https://github.com/seriousm4x/upsnap"><img src="https://img.shields.io/github/stars/seriousm4x/UpSnap?style=flat&label=Stars" /></a>
-        <a target="_blank" href="https://hub.docker.com/r/seriousm4x/upsnap"><img src="https://img.shields.io/docker/pulls/seriousm4x/upsnap?label=docker%20hub%20pulls" /></a>
-        <a target="_blank" href="https://github.com/seriousm4x/UpSnap/releases"><img src="https://img.shields.io/github/downloads/seriousm4x/upsnap/total?label=binary%20downloads" /></a>
+        <a target="_blank" href="https://github.com/Hong98/upsnap"><img src="https://img.shields.io/github/stars/Hong98/upsnap?style=flat&label=Stars" /></a>
+        <a target="_blank" href="https://hub.docker.com/r/hong9x/upsnap"><img src="https://img.shields.io/docker/pulls/hong9x/upsnap?label=docker%20hub%20pulls" /></a>
+        <a target="_blank" href="https://github.com/Hong98/upsnap/releases"><img src="https://img.shields.io/github/downloads/Hong98/upsnap/total?label=binary%20downloads" /></a>
     </div>
     <div>
-        <a target="_blank" href="https://github.com/seriousm4x/UpSnap/releases"><img src="https://img.shields.io/github/go-mod/go-version/seriousm4x/UpSnap?filename=backend/go.mod" /></a>
-        <a target="_blank" href="https://github.com/seriousm4x/UpSnap/releases"><img src="https://img.shields.io/github/v/release/seriousm4x/upsnap?display_name=tag&label=Latest%20release" /></a>
-        <a target="_blank" href="https://github.com/seriousm4x/UpSnap/actions"><img src="https://github.com/seriousm4x/upsnap/actions/workflows/release.yml/badge.svg?event=push" /></a>
-        <a target="_blank" href="https://github.com/seriousm4x/UpSnap/commits/master"><img src="https://img.shields.io/github/last-commit/seriousm4x/upsnap" /></a>
+        <a target="_blank" href="https://github.com/Hong98/upsnap/releases"><img src="https://img.shields.io/github/go-mod/go-version/Hong98/upsnap?filename=backend/go.mod" /></a>
+        <a target="_blank" href="https://github.com/Hong98/upsnap/releases"><img src="https://img.shields.io/github/v/release/Hong98/upsnap?display_name=tag&label=Latest%20release" /></a>
+        <a target="_blank" href="https://github.com/Hong98/upsnap/actions"><img src="https://github.com/Hong98/upsnap/actions/workflows/docker.yml/badge.svg?event=push" /></a>
+        <a target="_blank" href="https://github.com/Hong98/upsnap/commits/main"><img src="https://img.shields.io/github/last-commit/Hong98/upsnap" /></a>
     </div>
 </div>
 
@@ -31,7 +31,7 @@
 - 📋 Superuser Logs Page
 - 🌐 i18n support for [these](/frontend/translations) languages
 - 🎨 35 Themes
-- 🐳 [Docker images](https://github.com/seriousm4x/UpSnap/pkgs/container/upsnap) for amd64, arm64, arm/v7, arm/v6
+- 🐳 [Docker images](https://github.com/Hong98/upsnap/pkgs/container/upsnap) for amd64, arm64
 - 🏠 Self-Hostable
 
 ## 📸 Screenshots
@@ -47,7 +47,7 @@
 
 ## 🚀 Run the binary
 
-Just download the latest binary from the [release page](https://github.com/seriousm4x/UpSnap/releases) and run it.
+Just download the latest binary from the [release page](https://github.com/Hong98/upsnap/releases) and run it.
 
 ```bash
 sudo ./upsnap serve --http=0.0.0.0:8090
@@ -201,6 +201,8 @@ Open up [http://localhost:5173/](http://localhost:5173/), create an admin user a
 - Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) song song lên Docker Hub (`hong9x/upsnap`) và GHCR (`ghcr.io/hong98/upsnap`)
 - Cập nhật `docker-compose.yml` sử dụng image `hong9x/upsnap:latest` (dự phòng `ghcr.io/hong98/upsnap:latest`) và múi giờ `Asia/Ho_Chi_Minh`
 - Ép mặc định ngôn ngữ giao diện sang Tiếng Việt (`vi-VN`) ngay từ lần truy cập đầu tiên (bỏ nhận diện tự động theo ngôn ngữ trình duyệt `preferredLanguage`, giữ tùy chọn đổi ngôn ngữ trong trang Tài khoản) và bổ sung đầy đủ bản dịch Tiếng Việt cho tính năng theo dõi địa chỉ IP
+- Chuyển toàn bộ liên kết GitHub và tự cập nhật (`ghupdate`) về repository `Hong98/upsnap`
+- Vá và tăng cường bảo mật: khóa tự đăng ký user ẩn danh (`users` `createRule`), chặn user thường chèn lệnh shell (`ping_cmd`, `wake_cmd`, `shutdown_cmd`) trên `devices`, bảo vệ thông tin đăng nhập Basic Auth trong `SleepDevice` và thêm HTTP timeout, đồng bộ hóa quyền `CAP_NET_RAW` bằng mutex, giới hạn dải quét CIDR (`/16`–`/31`) và timeout `nmap`, khắc phục Host header injection ở `manifest.webmanifest`, sửa `dataDir` fallback khi không mount `/app/pb_data`, bổ sung HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`)
 
 ## Triển khai trên AcePanel
 

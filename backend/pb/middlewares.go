@@ -7,6 +7,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
 
+// SecurityHeaders adds baseline defensive HTTP headers to responses.
+func SecurityHeaders(e *core.RequestEvent) error {
+	h := e.Response.Header()
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "SAMEORIGIN")
+	h.Set("Referrer-Policy", "same-origin")
+	return e.Next()
+}
+
 // SkipSuccessfulHealthCheckLog prevents routine Docker health checks from being
 // persisted while retaining failed health checks for diagnostics.
 func SkipSuccessfulHealthCheckLog(e *core.RequestEvent) error {

@@ -3,6 +3,7 @@
 package networking
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"runtime"
@@ -61,11 +62,14 @@ func PingDevice(device *core.Record) (bool, error) {
 			shell_arg = "-c"
 		}
 
-		cmd := exec.Command(shell, shell_arg, ping_cmd)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		cmd := exec.CommandContext(ctx, shell, shell_arg, ping_cmd)
 		err := cmd.Run()
 
 		if err != nil {
-			if _, ok := err.(*exec.ExitError); ok {
+			if _, ok := err.(*exec.ExitError); ok || ctx.Err() == context.DeadlineExceeded {
 				return false, nil
 			}
 			return false, err

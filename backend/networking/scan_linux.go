@@ -2,40 +2,17 @@
 
 package networking
 
-import (
-	"fmt"
+import "kernel.org/pub/linux/libs/security/libcap/cap"
 
-	"kernel.org/pub/linux/libs/security/libcap/cap"
-)
+// keep unused import avoided: cap logic lives in cap_linux.go
+var _ = cap.NET_RAW
 
 func NmapScan(scanRange string) (Nmaprun, error) {
-	orig := cap.GetProc()
-	defer orig.SetProc() // restore original caps on exit.
-
-	c, err := orig.Dup()
-	if err != nil {
-		return Nmaprun{}, fmt.Errorf("Failed to dup existing capabilities: %v", err)
-	}
-
-	if on, _ := c.GetFlag(cap.Permitted, cap.NET_RAW); !on {
-		return Nmaprun{}, fmt.Errorf("unable to get NET_RAW permissions")
-	}
-
-	if err := c.SetFlag(cap.Effective, true, cap.NET_RAW); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to set NET_RAW capability effective")
-	}
-
-	if err := c.SetFlag(cap.Inheritable, true, cap.NET_RAW); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to set NET_RAW capability inheritable")
-	}
-
-	if err := c.SetProc(); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to raise NET_RAW capability")
-	}
-
-	if err := cap.SetAmbient(true, cap.NET_RAW); err != nil {
-		return Nmaprun{}, fmt.Errorf("unable to set NET_RAW capability ambient")
-	}
-
-	return runNmap(scanRange)
+	var res Nmaprun
+	err := WithNetRawCap(true, func() error {
+		var scanErr error
+		res, scanErr = runNmap(scanRange)
+		return scanErr
+	})
+	return res, err
 }

@@ -1,10 +1,12 @@
 package networking
 
 import (
+	"context"
 	"encoding/xml"
 	"net"
 	"os"
 	"os/exec"
+	"time"
 )
 
 type Nmaprun struct {
@@ -51,7 +53,10 @@ func runNmap(scanRange string) (Nmaprun, error) {
 		timeout = "500ms"
 	}
 
-	cmd := exec.Command(nmap, "-sn", "-oX", "-", scanRange, "--host-timeout", timeout, "--privileged")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, nmap, "-sn", "-oX", "-", scanRange, "--host-timeout", timeout, "--privileged")
 	cmdOutput, err := cmd.Output()
 	if err != nil {
 		return nmapOutput, err

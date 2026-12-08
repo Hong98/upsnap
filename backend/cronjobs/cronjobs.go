@@ -31,6 +31,9 @@ func SetPingJobs(app core.App) {
 		log.Error("Failed to load private settings", "error", err)
 		return
 	}
+	if len(settingsPrivateRecords) == 0 {
+		return
+	}
 
 	CronPing.AddFunc(settingsPrivateRecords[0].GetString("interval"), func() {
 		// skip cron if no realtime clients connected and lazy_ping is turned on

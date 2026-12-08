@@ -3,7 +3,7 @@
 package networking
 
 import (
-	"fmt"
+	"context"
 	"os"
 	"os/exec"
 	"strconv"
@@ -11,7 +11,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	probing "github.com/prometheus-community/pro-bing"
-	"kernel.org/pub/linux/libs/security/libcap/cap"
 )
 
 func PingDevice(device *core.Record) (bool, error) {
@@ -39,30 +38,13 @@ func PingDevice(device *core.Record) (bool, error) {
 				privileged = false
 			}
 		}
-		if privileged {
-			orig := cap.GetProc()
-			defer orig.SetProc() // restore original caps on exit.
-
-			c, err := orig.Dup()
-			if err != nil {
-				return false, fmt.Errorf("Failed to dup existing capabilities: %v", err)
-			}
-
-			if on, _ := c.GetFlag(cap.Permitted, cap.NET_RAW); !on {
-				return false, fmt.Errorf("Privileged ping selected but NET_RAW capability not permitted")
-			}
-
-			if err := c.SetFlag(cap.Effective, true, cap.NET_RAW); err != nil {
-				return false, fmt.Errorf("unable to set NET_RAW capability")
-			}
-
-			if err := c.SetProc(); err != nil {
-				return false, fmt.Errorf("unable to raise NET_RAW capability")
-			}
-		}
 		pinger.SetPrivileged(privileged)
 
-		err = pinger.Run()
+		if privileged {
+			err = WithNetRawCap(false, pinger.Run)
+		} else {
+			err = pinger.Run()
+		}
 		if err != nil {
 			if isNoRouteOrDownError(err) {
 				return false, nil
@@ -72,17 +54,14 @@ func PingDevice(device *core.Record) (bool, error) {
 		stats := pinger.Statistics()
 		return stats.PacketLoss == 0, nil
 	} else {
-		var shell string
-		var shell_arg string
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
 
-		shell = "/bin/sh"
-		shell_arg = "-c"
-
-		cmd := exec.Command(shell, shell_arg, ping_cmd)
+		cmd := exec.CommandContext(ctx, "/bin/sh", "-c", ping_cmd)
 		err := cmd.Run()
 
 		if err != nil {
-			if _, ok := err.(*exec.ExitError); ok {
+			if _, ok := err.(*exec.ExitError); ok || ctx.Err() == context.DeadlineExceeded {
 				return false, nil
 			}
 			return false, err
