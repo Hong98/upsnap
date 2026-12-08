@@ -59,7 +59,7 @@ For more options check `./upsnap --help` or visit [PocketBase documentation](htt
 
 ## 🐳 Run in Docker
 
-Just pull and run the image: `docker run --network=host seriousm4x/upsnap:latest` or you can use the [docker-compose](docker-compose.yml) example. See the comments in the file for customization.
+Just pull and run the image: `docker run --network=host ghcr.io/hong98/upsnap:latest` or you can use the [docker-compose](docker-compose.yml) example. See the comments in the file for customization.
 
 To run as non-root, refer to the Wiki: [Use non-root user](https://github.com/seriousm4x/UpSnap/wiki/Use-non%E2%80%90root-user)
 
@@ -191,3 +191,12 @@ pnpm run dev
 ```
 
 Open up [http://localhost:5173/](http://localhost:5173/), create an admin user and add some devices.
+
+
+## Lịch sử thay đổi
+
+### v5.7.3 — 2026-12-09
+- Khởi tạo bản tùy biến cá nhân từ mã nguồn UpSnap gốc (`seriousm4x/UpSnap`)
+- Cấu hình lại `Dockerfile` build trực tiếp từ mã nguồn `frontend` và `backend`
+- Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên `ghcr.io/hong98/upsnap`
+- Cập nhật `docker-compose.yml` sử dụng image `ghcr.io/hong98/upsnap:latest` và múi giờ `Asia/Ho_Chi_Minh`
