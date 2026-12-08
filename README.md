@@ -195,6 +195,10 @@ Open up [http://localhost:5173/](http://localhost:5173/), create an admin user a
 
 ## Lịch sử thay đổi
 
+### v5.7.5 — 2026-12-09
+- Bật `cron.Descriptor` trong bộ phân tích cron dùng chung (`cronjobs.NewCronParser`) cho `UPSNAP_INTERVAL`, cron bật/tắt thiết bị, theo dõi IP và API `/api/upsnap/validate-cron`, hỗ trợ đầy đủ `@every 10s`, `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`
+- Bổ sung phân tích và hiển thị thời gian chạy kế tiếp cho biểu thức `@every ...` và các cron descriptor trên giao diện frontend (`cron.ts`, trang Cài đặt)
+
 ### v5.7.4 — 2026-12-09
 - Ép mặc định ngôn ngữ giao diện sang Tiếng Việt (`vi-VN`) ngay từ lần truy cập đầu tiên (bỏ nhận diện tự động theo ngôn ngữ trình duyệt `preferredLanguage`, giữ tùy chọn đổi ngôn ngữ trong trang Tài khoản) và bổ sung đầy đủ bản dịch Tiếng Việt cho tính năng theo dõi địa chỉ IP
 - Chuyển toàn bộ liên kết GitHub và tự cập nhật (`ghupdate`) về repository `Hong98/upsnap`

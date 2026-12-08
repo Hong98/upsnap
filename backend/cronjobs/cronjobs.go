@@ -11,13 +11,15 @@ import (
 var (
 	PingRunning         = false
 	WakeShutdownRunning = false
-	CronPing            = cron.New(cron.WithParser(cron.NewParser(
-		cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow,
-	)))
-	CronWakeShutdown = cron.New(cron.WithParser(cron.NewParser(
-		cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow,
-	)))
+	CronPing            = cron.New(cron.WithParser(NewCronParser()))
+	CronWakeShutdown    = cron.New(cron.WithParser(NewCronParser()))
 )
+
+// NewCronParser returns the shared cron parser supporting optional seconds and
+// descriptors such as @every, @hourly, and @daily.
+func NewCronParser() cron.Parser {
+	return cron.NewParser(cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
+}
 
 func SetPingJobs(app core.App) {
 	log := logging.Logger(app)

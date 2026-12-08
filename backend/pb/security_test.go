@@ -244,3 +244,20 @@ func TestSSEKeepaliveSendsAndStopsOnCancel(t *testing.T) {
 		t.Fatal("startSSEKeepalive did not stop after context cancellation")
 	}
 }
+
+func TestImportSettingsAcceptsEveryDescriptor(t *testing.T) {
+	app := newTestApp(t)
+	t.Setenv("UPSNAP_INTERVAL", "@every 10s")
+
+	if err := importSettings(app); err != nil {
+		t.Fatalf("importSettings failed: %v", err)
+	}
+
+	rec, err := app.FindFirstRecordByFilter("settings_private", "")
+	if err != nil {
+		t.Fatalf("failed to load settings_private: %v", err)
+	}
+	if got := rec.GetString("interval"); got != "@every 10s" {
+		t.Fatalf("interval = %q, want %q", got, "@every 10s")
+	}
+}

@@ -10,7 +10,6 @@
 	import { settingsPriv, settingsPub } from '$lib/stores/settings';
 	import type { SettingsPrivate, SettingsPublic } from '$lib/types/settings';
 	import { faSave } from '@fortawesome/free-solid-svg-icons';
-	import { CronExpressionParser } from 'cron-parser';
 	import { onMount } from 'svelte';
 	import Fa from 'svelte-fa';
 	import toast from 'svelte-french-toast';
@@ -59,13 +58,6 @@
 			faviconInputElement === undefined
 		)
 			return;
-
-		try {
-			CronExpressionParser.parse(settingsPrivClone.interval);
-		} catch {
-			toast.error(m.settings_invalid_cron());
-			throw new Error(`failed to parse cron: ` + settingsPrivClone.interval);
-		}
 
 		if (settingsPrivClone.interval === '' || !(await parseCron(settingsPrivClone.interval))) {
 			toast.error(m.settings_invalid_cron());

@@ -14,7 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
-	"github.com/robfig/cron/v3"
+	"github.com/seriousm4x/upsnap/cronjobs"
 	"github.com/seriousm4x/upsnap/logging"
 	"github.com/seriousm4x/upsnap/networking"
 )
@@ -300,7 +300,7 @@ func HandlerValidateCron(e *core.RequestEvent) error {
 		return e.BadRequestError("invalid request", err)
 	}
 
-	p := cron.NewParser(cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow)
+	p := cronjobs.NewCronParser()
 	if _, err := p.Parse(body.Cron); err != nil {
 		return e.BadRequestError("failed to parse cron expression", err)
 	}

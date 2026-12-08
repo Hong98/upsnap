@@ -14,7 +14,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/plugins/ghupdate"
 	"ganigeorgiev.com/pocketbase/pocketbase/plugins/migratecmd"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/subscriptions"
-	"github.com/robfig/cron/v3"
 	"github.com/seriousm4x/upsnap/cronjobs"
 	"github.com/seriousm4x/upsnap/iptracking"
 	"github.com/seriousm4x/upsnap/logging"
@@ -348,7 +347,7 @@ func importSettings(app core.App) error {
 	}
 
 	// validate interval before saving
-	p := cron.NewParser(cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow)
+	p := cronjobs.NewCronParser()
 	if _, err := p.Parse(interval); err != nil {
 		if interval == "*/3 * * * *" || interval == "@every 3s" {
 			settingsPrivate.Set("interval", defaultInterval)
