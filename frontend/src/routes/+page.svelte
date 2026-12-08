@@ -5,7 +5,12 @@
 	import PageLoading from '$lib/components/PageLoading.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { localeStore } from '$lib/stores/locale';
-	import { backendUrl, permission, pocketbase } from '$lib/stores/pocketbase';
+	import {
+		backendUrl,
+		checkAuthGatewayExpired,
+		permission,
+		pocketbase
+	} from '$lib/stores/pocketbase';
 	import type { Device, Group } from '$lib/types/device';
 	import {
 		faChevronCircleLeft,
@@ -92,7 +97,10 @@
 			.collection('devices')
 			.getFullList(-1, { sort: 'name', expand: 'ports,groups' })
 			.then((resp) => (devices = resp as Device[]))
-			.catch((err) => toast.error(err.message))
+			.catch(async (err) => {
+				if (await checkAuthGatewayExpired()) return;
+				toast.error(err.message);
+			})
 			.finally(() => (loading = false));
 	}
 
@@ -134,9 +142,66 @@
 		orderBy = (localStorage.getItem('orderBy') as 'name' | 'ip') || 'name';
 		orderByGroups = localStorage.getItem('orderByGroups') !== 'false';
 		getAllDevices();
-		['devices', 'ports', 'permissions'].forEach((collection) =>
-			$pocketbase.collection(collection).subscribe('*', getAllDevices)
-		);
+
+		let destroyed = false;
+		let initialConnectSeen = false;
+		const unsubPromises: Promise<() => Promise<void>>[] = [];
+
+		const subscribeRealtime = () => {
+			if (destroyed) return;
+			['devices', 'ports', 'permissions'].forEach((collection) =>
+				unsubPromises.push($pocketbase.collection(collection).subscribe('*', getAllDevices))
+			);
+			unsubPromises.push(
+				$pocketbase.realtime.subscribe('PB_CONNECT', () => {
+					if (!initialConnectSeen) {
+						initialConnectSeen = true;
+						return;
+					}
+					getAllDevices();
+				})
+			);
+		};
+
+		subscribeRealtime();
+
+		const prevOnDisconnect = $pocketbase.realtime.onDisconnect;
+		$pocketbase.realtime.onDisconnect = (activeSubscriptions) => {
+			prevOnDisconnect?.(activeSubscriptions);
+			void checkAuthGatewayExpired();
+		};
+
+		const handleResume = async () => {
+			if (document.visibilityState !== 'visible') return;
+			if (await checkAuthGatewayExpired()) return;
+			getAllDevices();
+		};
+
+		const handleOnline = async () => {
+			if (await checkAuthGatewayExpired()) return;
+			getAllDevices();
+		};
+
+		document.addEventListener('visibilitychange', handleResume);
+		window.addEventListener('online', handleOnline);
+
+		// Fallback sync only when SSE is disconnected while tab is visible.
+		const fallbackInterval = setInterval(async () => {
+			if (document.visibilityState !== 'visible' || $pocketbase.realtime.isConnected) return;
+			if (await checkAuthGatewayExpired()) return;
+			getAllDevices();
+		}, 15000);
+
+		return () => {
+			destroyed = true;
+			clearInterval(fallbackInterval);
+			document.removeEventListener('visibilitychange', handleResume);
+			window.removeEventListener('online', handleOnline);
+			$pocketbase.realtime.onDisconnect = prevOnDisconnect;
+			unsubPromises.forEach((p) => {
+				void p.then((unsub) => unsub()).catch(() => {});
+			});
+		};
 	});
 </script>
 

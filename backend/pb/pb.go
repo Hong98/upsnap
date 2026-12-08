@@ -1,6 +1,7 @@
 package pb
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"path"
@@ -12,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/plugins/ghupdate"
 	"ganigeorgiev.com/pocketbase/pocketbase/plugins/migratecmd"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/subscriptions"
 	"github.com/robfig/cron/v3"
 	"github.com/seriousm4x/upsnap/cronjobs"
 	"github.com/seriousm4x/upsnap/iptracking"
@@ -207,6 +209,12 @@ func StartPocketBase(distDirFS fs.FS) error {
 	})
 
 	app.OnRealtimeConnectRequest().BindFunc(func(e *core.RealtimeConnectRequestEvent) error {
+		// Send periodic SSE keepalive frames so reverse proxies like Cloudflare
+		// Tunnel (100s idle read timeout) do not drop quiet /api/realtime streams.
+		ctx, cancel := context.WithCancel(e.Request.Context())
+		defer cancel()
+		go startSSEKeepalive(ctx, e.Client, 45*time.Second)
+
 		// a client just became active: catch up on any tracking sweep that
 		// was skipped while nobody was connected
 		settings, err := e.App.FindFirstRecordByFilter("settings_private", "")
@@ -388,6 +396,29 @@ func resetDeviceStates(app core.App) error {
 		}
 	}
 	return nil
+}
+
+func startSSEKeepalive(ctx context.Context, client subscriptions.Client, interval time.Duration) {
+	if interval <= 0 {
+		return
+	}
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if client.IsDiscarded() || ctx.Err() != nil {
+				return
+			}
+			client.Send(subscriptions.Message{
+				Name: "PB_KEEPALIVE",
+				Data: []byte("{}"),
+			})
+		}
+	}
 }
 
 func registerDeviceCommandGuards(app core.App) {

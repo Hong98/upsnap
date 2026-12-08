@@ -6,7 +6,12 @@
 	import Transition from '$lib/components/Transition.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localeStore } from '$lib/stores/locale';
-	import { backendUrl, permission, pocketbase } from '$lib/stores/pocketbase';
+	import {
+		backendUrl,
+		checkAuthGatewayExpired,
+		permission,
+		pocketbase
+	} from '$lib/stores/pocketbase';
 	import { settingsPriv, settingsPub } from '$lib/stores/settings';
 	import type { Permission } from '$lib/types/permission';
 	import type { SettingsPrivate, SettingsPublic } from '$lib/types/settings';
@@ -86,7 +91,8 @@
 						settingsPriv.set(res as SettingsPrivate);
 					}
 				})
-				.catch((err) => {
+				.catch(async (err) => {
+					if (await checkAuthGatewayExpired()) return;
 					// clear the store only on invalidated/expired token
 					const status = err?.status << 0;
 					if (status == 401 || status == 403) {
@@ -100,7 +106,8 @@
 			await $pocketbase
 				.collection('users')
 				.authRefresh()
-				.catch((err) => {
+				.catch(async (err) => {
+					if (await checkAuthGatewayExpired()) return;
 					// clear the store only on invalidated/expired token
 					const status = err?.status << 0;
 					if (status == 401 || status == 403) {

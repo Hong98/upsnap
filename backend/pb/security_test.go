@@ -1,14 +1,17 @@
 package pb
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/subscriptions"
 	_ "github.com/seriousm4x/upsnap/migrations"
 )
 
@@ -212,4 +215,32 @@ func TestDeviceCommandGuardsRejectNonSuperuser(t *testing.T) {
 		},
 	}
 	scenarioAllow.Test(t)
+}
+
+func TestSSEKeepaliveSendsAndStopsOnCancel(t *testing.T) {
+	client := subscriptions.NewDefaultClient()
+	defer client.Discard()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		startSSEKeepalive(ctx, client, 10*time.Millisecond)
+		close(done)
+	}()
+
+	select {
+	case msg := <-client.Channel():
+		if msg.Name != "PB_KEEPALIVE" {
+			t.Fatalf("expected PB_KEEPALIVE message, got %q", msg.Name)
+		}
+	case <-time.After(1 * time.Second):
+		t.Fatal("timed out waiting for SSE keepalive message")
+	}
+
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(1 * time.Second):
+		t.Fatal("startSSEKeepalive did not stop after context cancellation")
+	}
 }
