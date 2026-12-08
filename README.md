@@ -198,7 +198,7 @@ Open up [http://localhost:5173/](http://localhost:5173/), create an admin user a
 ### v5.7.3 — 2026-12-09
 - Khởi tạo bản tùy biến cá nhân từ mã nguồn UpSnap gốc (`seriousm4x/UpSnap`)
 - Cấu hình lại `Dockerfile` build trực tiếp từ mã nguồn `frontend` và `backend`
-- Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên Docker Hub (`hong9x/upsnap`) và `ghcr.io/hong98/upsnap`
+- Thiết lập GitHub Actions tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên Docker Hub (`hong9x/upsnap`)
 - Cập nhật `docker-compose.yml` sử dụng image `hong9x/upsnap:latest` và múi giờ `Asia/Ho_Chi_Minh`
 
 ## Triển khai trên AcePanel
